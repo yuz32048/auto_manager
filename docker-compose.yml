@@ -1,0 +1,51 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: knowledge-backend
+    environment:
+      APP_NAME: Personal Knowledge Manager
+      API_PREFIX: /api
+      DATABASE_URL: sqlite:///./knowledge.db
+      UPLOAD_DIR: uploads
+      EXPORT_DIR: exports
+      AI_PROVIDER: ${AI_PROVIDER:-mock}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_BASE_URL: ${AI_BASE_URL:-}
+      AI_MODEL: ${AI_MODEL:-gpt-4o-mini}
+      ONLYOFFICE_SERVER_URL: http://localhost:8080
+      BACKEND_PUBLIC_URL: http://backend:8000
+      JWT_ENABLED: "false"
+      ONLYOFFICE_JWT_SECRET: ""
+      LIBREOFFICE_PATH: /usr/bin/soffice
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend/uploads:/app/uploads
+      - ./backend/exports:/app/exports
+      - ./backend/knowledge.db:/app/knowledge.db
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: knowledge-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+
+  onlyoffice:
+    build:
+      context: ./docker/onlyoffice
+      dockerfile: Dockerfile
+    container_name: onlyoffice
+    ports:
+      - "8080:80"
+    environment:
+      JWT_ENABLED: "false"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
